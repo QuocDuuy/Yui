@@ -306,7 +306,7 @@ class YuiSpriteWindow(QWidget):
             scheduled_events = [
                 {"hour": 8, "minute": 0, "name": "morning_8h", "desc": "Bây giờ là 8h sáng, hãy chủ động chào buổi sáng và chúc Papa một ngày tràn đầy năng lượng."},
                 {"hour": 17, "minute": 0, "name": "work_end_17h", "desc": afternoon_desc},
-                {"hour": 19, "minute": 0, "name": "dinner_20h", "desc": "Bây giờ là 8h tối, hãy nhắc Papa ăn tối đàng hoàng và đừng mải làm việc mà bỏ bữa đấy nhé."},
+                {"hour": 20, "minute": 0, "name": "dinner_20h", "desc": "Bây giờ là 8h tối, hãy nhắc Papa ăn tối đàng hoàng và đừng mải làm việc mà bỏ bữa đấy nhé."},
                 {"hour": 23, "minute": 0, "name": "bedtime_23h", "desc": "Bây giờ là 11h đêm, hãy nhắc Papa thư giãn giải trí một chút rồi đi ngủ sớm để giữ gìn sức khỏe."}
             ]
             for ev in scheduled_events:
