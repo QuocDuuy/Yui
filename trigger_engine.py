@@ -149,6 +149,8 @@ def run():
     print("  - Nhấn Ctrl + C để dừng")
     print("=" * 60)
 
+    memory.init_db()
+
     last_date = datetime.now().date()
     while True:
         now = datetime.now()
