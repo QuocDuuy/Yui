@@ -11,10 +11,12 @@ from typing import List, Optional
 from .providers.base import ChatMessage
 
 DB_PATH = Path(__file__).resolve().parent.parent / "yui.db"
-
+IGNORED_WORDS = {"papa", "yui", "đang", "của", "với", "rất", "cho", "khi", "này", "những", "một", "được", "không", "vẫn", "sẽ"}
 
 def _get_connection():
-    return sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute("PRAGMA journal_mode = WAL")
+    return conn
 
 
 def init_db():
@@ -110,23 +112,38 @@ def get_relevant_facts(query_text: Optional[str] = None, max_facts: int = 5) -> 
     if not query_text:
         return all_facts[-max_facts:]
 
+    # q_lower = query_text.lower()
+    # relevant = []
+    # others = []
+
+    # for fact in all_facts:
+    #     f_lower = fact.lower()
+    #     # Tìm từ khóa giao thoa giữa câu nói và fact
+    #     words = [w for w in f_lower.split() if len(w) > 2]
+    #     if any(w in q_lower for w in words):
+    #         relevant.append(fact)
+    #     else:
+    #         others.append(fact)
+
+    # # Ghép facts có độ liên quan cao nhất lên đầu
+    # selected = relevant + others
+    # return selected[:max_facts]
+
     q_lower = query_text.lower()
     relevant = []
     others = []
 
     for fact in all_facts:
         f_lower = fact.lower()
-        # Tìm từ khóa giao thoa giữa câu nói và fact
-        words = [w for w in f_lower.split() if len(w) > 2]
+        words = [w for w in f_lower.split() if len(w) > 2 and w not in IGNORED_WORDS]
         if any(w in q_lower for w in words):
             relevant.append(fact)
         else:
             others.append(fact)
 
-    # Ghép facts có độ liên quan cao nhất lên đầu
-    selected = relevant + others
+    # Fact liên quan lên trước (mới nhất đứng đầu); thiếu thì bù bằng fact mới nhất còn lại
+    selected = relevant[::-1] + others[::-1]
     return selected[:max_facts]
-
 
 def build_system_prompt_with_facts(base_persona: str, current_query: Optional[str] = None) -> str:
     now_str = datetime.now().strftime("%A, %d/%m/%Y %H:%M")
@@ -230,6 +247,10 @@ def _async_extract_fact(user_text: str, ai_router):
             messages=[ChatMessage(role="user", content=prompt)],
             mode="simple",
         )
+
+        if res.get("is_fallback"):
+            return
+
         fact = res.get("reply", "").strip()
         if fact and "NONE" not in fact and len(fact) < 150:
             if add_fact(fact):

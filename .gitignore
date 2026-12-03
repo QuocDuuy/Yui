@@ -18,3 +18,7 @@ yui.db
 
 # Thư mục tạm thời
 temp_files/
+
+
+yui.db-wal
+yui.db-shm
