@@ -6,7 +6,7 @@ Personal AI companion for study, tasks and Japanese practice.
 1. `python -m venv venv`
 2. `source venv/Scripts/activate` (Git Bash)
 3. `pip install -r requirements.txt`
-4. Widget only: `pip install -r requirements-widget.txt`
+4. Widget only: `pip install -r requirements_widget.txt`
 5. `cp .env.example .env`, then fill in `GEMINI_API_KEY`
 
 ## Run
