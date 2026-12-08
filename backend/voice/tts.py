@@ -11,7 +11,6 @@ import os
 import tempfile
 import threading
 import uuid
-import pygame
 
 YUI_VOICE = "ja-JP-NanamiNeural"
 # Moi lan noi dung 1 file tam rieng (tranh ghi de khi 2 cau noi lien tiep)
@@ -63,6 +62,7 @@ async def _generate_audio_file(text: str, mood: str, output_path: str):
 
 
 def _play_audio_blocking(file_path: str):
+    import pygame
     try:
         if not pygame.mixer.get_init():
             pygame.mixer.init()
@@ -75,7 +75,7 @@ def _play_audio_blocking(file_path: str):
         pygame.mixer.music.load(file_path)
         pygame.mixer.music.play()
         while pygame.mixer.music.get_busy():
-            pygame.time.Clock().tick(10)
+            pygame.time.wait(100)  # Chờ 100ms trước khi kiểm tra lại trạng thái phát
 
         pygame.mixer.music.unload()
     except Exception as e:

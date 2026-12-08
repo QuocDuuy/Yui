@@ -151,9 +151,13 @@ class ChatBubbleWindow(QWidget):
             self.message_sent.emit(text)
 
     def reposition_to_sprite(self):
-        """Tự động neo khung chat sang bên trái của Bé Yui."""
+        """Tính lại kích thước khung chat rồi neo sang bên trái của Bé Yui."""
         self.layout().activate()
         self.adjustSize()
+        self.move_to_sprite()
+
+    def move_to_sprite(self):
+        """Chỉ dời vị trí theo Bé Yui, không tính lại kích thước (dùng khi kéo thả)."""
         sprite_geom = self.parent_sprite.geometry()
         new_x = sprite_geom.left() - self.width() + 10
         new_y = sprite_geom.bottom() - self.height() + 5
@@ -230,7 +234,7 @@ class YuiSpriteWindow(QWidget):
     def mouseMoveEvent(self, event):
         if event.buttons() == Qt.MouseButton.LeftButton:
             self.move(event.globalPosition().toPoint() - self.drag_position)
-            self.chat_window.reposition_to_sprite()
+            self.chat_window.move_to_sprite()
             event.accept()
 
     def mouseDoubleClickEvent(self, event):
