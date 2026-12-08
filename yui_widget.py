@@ -35,7 +35,17 @@ def _get_local_router():
             memory.init_db()
             _local_router = AIRouter()
         return _local_router
+# --- LỆNH THOÁT: tập hằng số, so khớp sau khi bỏ dấu câu cuối ---
+_EXIT_COMMANDS = {"thoat", "thoát"}
+_BYE_WORDS = ("tạm biệt", "tam biet", "bye", "goodbye")
+_BYE_TARGETS = ("", " yui", " con gái", " con gai")
+EXIT_KEYWORDS = frozenset(
+    _EXIT_COMMANDS | {word + target for word in _BYE_WORDS for target in _BYE_TARGETS}
+)
 
+
+def is_exit_command(text: str) -> bool:
+    return text.strip().lower().rstrip("!.~！。～ ") in EXIT_KEYWORDS
 
 # --- WORKER THREAD: xử lý chat nền (local hoặc qua server) ---
 class ChatWorker(QThread):
@@ -251,13 +261,7 @@ class YuiSpriteWindow(QWidget):
         self.chat_window.input_field.clear()
         self.last_interaction_time = datetime.now()
 
-        exit_keywords = [
-            "thoat", "thoát", "tạm biệt", "tam biet", "bye", "goodbye",
-            "tạm biệt con gái", "tam biet con gai", "bye yui", "goodbye yui",
-            "tạm biệt yui", "tam biet yui", "bye con gái", "bye con gai",
-            "goodbye con gái", "goodbye con gai"
-        ]
-        if text.lower() in exit_keywords:
+        if is_exit_command(text):
             self.chat_window.input_field.setEnabled(False)
             bye_msg = "また会いましょうね、パパ！\n(Mata aimashou ne, papa!)\n-> Hẹn gặp lại Papa sau nhé!"
             self.chat_window.bubble.setText(bye_msg)
