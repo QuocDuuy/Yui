@@ -7,12 +7,12 @@ Yui Headless Background Service (Phương án 3 - Nâng cao)
 """
 
 import sys
-import os
 import subprocess
 import time
 import logging
 from pathlib import Path
-from datetime import datetime, timedelta
+from datetime import datetime
+from backend.chat_services import handle_chat, TRIGGER_PREFIX
 
 # Chặn log phụ để terminal sạch sẽ
 logging.basicConfig(level=logging.WARNING)
@@ -23,8 +23,6 @@ from win11toast import toast
 
 from backend.voice.tts import speak_japanese_async
 from backend.router import AIRouter
-from backend.providers.base import ChatMessage
-from backend.persona import SYSTEM_PROMPT
 from backend import memory
 
 ai_router = AIRouter()
@@ -44,7 +42,6 @@ SCHEDULED_EVENTS = [
 INACTIVITY_HOURS = 4         # Sau 4 tiếng không có tin nhắn sẽ kích hoạt (chỉnh nhỏ lại khi test)
 ACTIVE_START_HOUR = 8          # Khung giờ hoạt động: từ 8h sáng...
 ACTIVE_END_HOUR = 21           # ...đến 21h tối
-INACTIVITY_COOLDOWN_HOURS = 4  # Tránh spam
 
 last_inactivity_triggered = None
 triggered_today = set()
@@ -52,7 +49,6 @@ last_reply_text = ""
 
 def open_desktop_widget(args=None):
     """Callback kích hoạt khi Papa click vào thông báo Toast: Mở widget desktop kèm nội dung vừa thông báo."""
-    global last_reply_text
     try:
         print("[Hành động]: Papa đã nhấp vào thông báo -> Đang mở Yui Desktop Widget...")
         # Truyền nội dung last_reply_text làm argument dòng lệnh cho yui_widget.py
@@ -81,15 +77,11 @@ def show_toast_notification(title: str, message: str):
 def execute_service_event(context_desc: str, title: str = "Yui nhắc Papa nè ♪"):
     global last_reply_text
     print(f"\n[{datetime.now().strftime('%H:%M:%S')}] Kích hoạt Headless Trigger: {context_desc}")
-
-    history = memory.get_recent_history(limit=3)
-    prompt = f"[NGỮ CẢNH TỰ ĐỘNG]: {context_desc}"
-    messages = history + [ChatMessage(role="user", content=prompt)]
-    system_prompt = memory.build_system_prompt_with_facts(SYSTEM_PROMPT)
-
-    result = ai_router.generate_reply(system_prompt=system_prompt, messages=messages)
-    cog_data = result.get("cognitive_data", {})
-    reply_formatted = result.get("reply", "")
+    result = handle_chat(ai_router, f"{TRIGGER_PREFIX}: {context_desc}", is_trigger=True)
+    if result.get("is_fallback"):
+        return
+    cog_data = result["cognitive_data"]
+    reply_formatted = result["reply"]
 
     # Cập nhật câu nói mới nhất vào biến toàn cục
     last_reply_text = reply_formatted
@@ -103,10 +95,7 @@ def execute_service_event(context_desc: str, title: str = "Yui nhắc Papa nè �
     show_toast_notification(title=toast_title, message=vi_text)
 
     # Phát giọng nói tiếng Nhật qua loa
-    speak_japanese_async(reply_formatted)
-
-    # Ghi nhận vào DB
-    memory.log_message("assistant", reply_formatted)
+    speak_japanese_async(reply_formatted, mood=cog_data.get("mood", "happy"))
 
 def check_scheduled_triggers(now: datetime):
     for ev in SCHEDULED_EVENTS:

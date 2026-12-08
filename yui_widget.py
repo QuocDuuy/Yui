@@ -16,7 +16,7 @@ logging.basicConfig(level=logging.WARNING)
 # Giữ lại module TTS cục bộ trên PC chính để phát âm thanh qua loa máy tính làm việc
 from backend.voice.tts import speak_japanese_async
 from backend import config, memory
-from backend.chat_services import handle_chat
+from backend.chat_services import handle_chat, TRIGGER_PREFIX
 from backend.router import AIRouter
 
 # Chế độ chạy lấy từ .env: YUI_MODE=local (mặc định) hoặc server
@@ -323,7 +323,7 @@ class YuiSpriteWindow(QWidget):
                     self.execute_trigger("Đã khá lâu Papa không nhắn tin trò chuyện, hãy chủ động hỏi thăm Papa xem có đang bận hay mệt mỏi không.")
 
     def execute_trigger(self, context_desc: str):
-        prompt = f"[NGU CANH TU DONG]: {context_desc}"
+        prompt = f"{TRIGGER_PREFIX}: {context_desc}"
         self.trigger_worker = ChatWorker(prompt, is_trigger=True)
         self.trigger_worker.reply_ready.connect(self.on_trigger_replied)
         self.trigger_worker.start()

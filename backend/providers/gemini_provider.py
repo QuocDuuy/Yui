@@ -15,7 +15,6 @@ from .base import (
     ChatMessage,
     ProviderAuthError,
     ProviderRateLimitError,
-    ProviderTimeoutError,
     ProviderUnavailableError,
 )
 

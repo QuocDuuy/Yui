@@ -13,7 +13,6 @@ from .providers.base import ChatMessage
 logger = logging.getLogger("chat_service")
 
 TRIGGER_PREFIX = "[NGU CANH TU DONG]"
-MIN_FACT_TEXT_LENGTH = 8
 CHAT_HISTORY_LIMIT = 10
 TRIGGER_HISTORY_LIMIT = 3
 
@@ -32,10 +31,6 @@ def handle_chat(
     """
     user_text = (user_text or "").strip()
     is_trigger = is_trigger or user_text.startswith(TRIGGER_PREFIX)
-
-    # 1. Trích xuất ký ức ngầm (chỉ với chat chữ thông thường)
-    if not is_trigger and not image_bytes and len(user_text) > MIN_FACT_TEXT_LENGTH:
-        memory.extract_fact_in_background(user_text, ai_router)
 
     # 2. Dựng system prompt (trigger không dùng câu nói để lọc ký ức)
     system_prompt = memory.build_system_prompt_with_facts(
@@ -56,6 +51,14 @@ def handle_chat(
     # Nhánh ảnh trả dữ liệu phẳng (không có cognitive_data), nên lấy chính result làm dự phòng
     cognitive_data = result.get("cognitive_data") or result
 
+    fact = str(cognitive_data.get("new_fact") or "").strip()
+    if (fact and fact.upper() != "NONE" and len(fact) < 150
+            and not is_trigger and not result.get("is_fallback", False)):
+        try:
+            memory.add_fact(fact)
+        except Exception:
+            logger.exception("Khong luu duoc fact moi")
+
     # 4. Ghi log + cập nhật mood (bỏ qua nếu là câu báo lỗi, để lịch sử không bị nhiễm)
     if not result.get("is_fallback", False):
         if not is_trigger:
@@ -71,4 +74,4 @@ def handle_chat(
                 except Exception:
                     logger.exception("Khong cap nhat duoc emotional_state")
 
-    return {"reply": reply, "cognitive_data": cognitive_data}
+    return {"reply": reply, "cognitive_data": cognitive_data, "is_fallback": result.get("is_fallback", False)}
