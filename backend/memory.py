@@ -41,6 +41,13 @@ def init_db():
             )
         """)
 
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS trigger_log (
+                key TEXT PRIMARY KEY,
+                created_at TEXT NOT NULL
+            )
+        """)
+
 
         conn.execute("""
             CREATE TABLE IF NOT EXISTS emotional_state (
@@ -152,6 +159,15 @@ def get_last_interaction_time() -> datetime | None:
         except Exception:
             return None
     return None
+
+def claim_trigger(key: str) -> bool:
+    """Đánh dấu trigger này đã bắn. True nếu mình là bên đầu tiên, False nếu process khác đã bắn rồi."""
+    with _db() as conn:
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO trigger_log (key, created_at) VALUES (?, ?)",
+            (key, datetime.now().isoformat()),
+        )
+        return cur.rowcount == 1
 
 def get_current_mood_state() -> dict:
     """Lấy tâm trạng hiện tại và số lượt còn duy trì quán tính cảm xúc."""
