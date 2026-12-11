@@ -80,7 +80,7 @@ class ChatWorker(QThread):
 
     def _run_server(self):
         if not SERVER_URL:
-            return "Chưa cấu hình YUI_SERVER_URL trong file .env ạ.", "worried"
+            return "Chưa cấu hình YUI_SERVER_URL trong file .env ạ.", "worried", ""
         try:
             res = requests.post(
                 f"{SERVER_URL}/chat",

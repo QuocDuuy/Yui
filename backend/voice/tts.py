@@ -28,6 +28,7 @@ MOOD_CONFIG = {
 DEFAULT_CONFIG = {"pitch": "+48Hz", "rate": "+5%"}
 JAPANESE_CHAR_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]")
 
+
 async def _generate_audio_file(text: str, mood: str, output_path: str):
     import edge_tts
     cfg = MOOD_CONFIG.get(mood, DEFAULT_CONFIG)
