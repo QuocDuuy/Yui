@@ -16,6 +16,13 @@ TRIGGER_PREFIX = "[NGU CANH TU DONG]"
 CHAT_HISTORY_LIMIT = 10
 TRIGGER_HISTORY_LIMIT = 3
 
+def _build_history_text(cognitive_data: dict, reply: str) -> str:
+    """Lịch sử chỉ giữ tiếng Nhật + bản dịch Việt, bỏ romaji để tiết kiệm token."""
+    ja = str(cognitive_data.get("japanese") or "").strip()
+    vi = str(cognitive_data.get("vietnamese") or "").strip()
+    if not ja:
+        return reply
+    return f"{ja}\n{vi}" if vi else ja
 
 def handle_chat(
     ai_router,
@@ -64,7 +71,7 @@ def handle_chat(
         if not is_trigger:
             logged_text = f"[Gửi ảnh]: {user_text}" if image_bytes else user_text
             memory.log_message("user", logged_text)
-        memory.log_message("assistant", reply)
+        memory.log_message("assistant", _build_history_text(cognitive_data, reply))
 
         if not is_trigger:
             mood = cognitive_data.get("mood")
