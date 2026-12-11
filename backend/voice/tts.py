@@ -11,6 +11,7 @@ import os
 import tempfile
 import threading
 import uuid
+import re
 
 YUI_VOICE = "ja-JP-NanamiNeural"
 # Moi lan noi dung 1 file tam rieng (tranh ghi de khi 2 cau noi lien tiep)
@@ -25,29 +26,7 @@ MOOD_CONFIG = {
     "pouting": {"pitch": "+58Hz", "rate": "+10%"},   # Càu nhàu trẻ con, dỗi khi Papa thức khuya
 }
 DEFAULT_CONFIG = {"pitch": "+48Hz", "rate": "+5%"}
-
-
-def extract_japanese_text(reply_text: str) -> str:
-    """
-    Trích xuất toàn bộ các dòng tiếng Nhật có trong phản hồi của Yui.
-    Bỏ qua các dòng Romaji (...) và dòng dịch tiếng Việt (-> ...).
-    """
-    lines = [line.strip() for line in reply_text.strip().split("\n") if line.strip()]
-    jp_lines = []
-
-    for line in lines:
-        # Bỏ qua dòng phiên âm Romaji (bắt đầu bằng '(' hoặc kết thúc bằng ')')
-        if line.startswith("(") or line.endswith(")"):
-            continue
-        # Bỏ qua dòng dịch nghĩa tiếng Việt
-        if line.startswith("->") or line.startswith("-> "):
-            continue
-        
-        jp_lines.append(line)
-
-    # Nối tất cả các câu tiếng Nhật lại thành một đoạn văn bản hoàn chỉnh để đọc
-    return " ".join(jp_lines)
-
+JAPANESE_CHAR_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]")
 
 async def _generate_audio_file(text: str, mood: str, output_path: str):
     import edge_tts
@@ -82,9 +61,9 @@ def _play_audio_blocking(file_path: str):
         print(f"[Lỗi Play Audio]: {e}")
 
 
-def speak_japanese_sync(reply_text: str, mood: str = "happy"):
-    jp_text = extract_japanese_text(reply_text)
-    if not jp_text:
+def speak_japanese_sync(japanese_text: str, mood: str = "happy"):
+    jp_text = (japanese_text or "").strip()
+    if not jp_text or not JAPANESE_CHAR_RE.search(jp_text):
         return
 
     audio_path = None
@@ -104,10 +83,10 @@ def speak_japanese_sync(reply_text: str, mood: str = "happy"):
                 pass
 
 
-def speak_japanese_async(reply_text: str, mood: str = "happy"):
+def speak_japanese_async(japanese_text: str, mood: str = "happy"):
     thread = threading.Thread(
         target=speak_japanese_sync,
-        args=(reply_text, mood),
+        args=(japanese_text, mood),
         daemon=True
     )
     thread.start()

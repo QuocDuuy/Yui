@@ -95,7 +95,7 @@ def execute_service_event(context_desc: str, title: str = "Yui nhắc Papa nè �
     show_toast_notification(title=toast_title, message=vi_text)
 
     # Phát giọng nói tiếng Nhật qua loa
-    speak_japanese_async(reply_formatted, mood=cog_data.get("mood", "happy"))
+    speak_japanese_async(jp_text, mood=cog_data.get("mood", "happy"))
 
 def check_scheduled_triggers(now: datetime):
     for ev in SCHEDULED_EVENTS:

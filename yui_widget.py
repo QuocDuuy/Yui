@@ -49,7 +49,7 @@ def is_exit_command(text: str) -> bool:
 
 # --- WORKER THREAD: xử lý chat nền (local hoặc qua server) ---
 class ChatWorker(QThread):
-    reply_ready = pyqtSignal(str, str)
+    reply_ready = pyqtSignal(str, str, str)  # reply_text, mood, japanese_text
 
     def __init__(self, user_text: str, is_trigger: bool = False):
         super().__init__()
@@ -58,10 +58,10 @@ class ChatWorker(QThread):
 
     def run(self):
         if YUI_MODE == "server":
-            reply, mood = self._run_server()
+            reply, mood, japanese = self._run_server()
         else:
-            reply, mood = self._run_local()
-        self.reply_ready.emit(reply, mood)
+            reply, mood, japanese = self._run_local()
+        self.reply_ready.emit(reply, mood, japanese)
 
     def _run_local(self):
         try:
@@ -73,10 +73,10 @@ class ChatWorker(QThread):
             reply = result.get("reply", "")
             cog_data = result.get("cognitive_data") or {}
             mood = cog_data.get("mood", "happy")
-            return reply, mood
+            return reply, mood, cog_data.get("japanese", "")
         except Exception as e:
             logging.exception("Local chat failed")
-            return f"Yui gặp lỗi khi xử lý ngay trên máy này ({e})", "worried"
+            return f"Yui gặp lỗi khi xử lý ngay trên máy này ({e})", "worried", ""
 
     def _run_server(self):
         if not SERVER_URL:
@@ -90,10 +90,10 @@ class ChatWorker(QThread):
             if res.status_code == 200:
                 data = res.json()
                 cog_data = data.get("cognitive_data", {})
-                return data.get("reply", ""), cog_data.get("mood", "happy")
-            return "Server báo lỗi kết nối rồi ạ, Papa kiểm tra lại server nhé...", "worried"
+                return data.get("reply", ""), cog_data.get("mood", "happy"), cog_data.get("japanese", "")
+            return "Server báo lỗi kết nối rồi ạ, Papa kiểm tra lại server nhé...", "worried", ""
         except requests.exceptions.RequestException as e:
-            return f"Không kết nối được tới não bộ của Yui ({e})", "worried"
+            return f"Không kết nối được tới não bộ của Yui ({e})", "worried", ""
 
 
 # --- CỬA SỔ 1: BONG BÓNG THOẠI & Ô CHAT (NỞ HOÀN TOÀN SANG TRÁI) ---
@@ -267,7 +267,7 @@ class YuiSpriteWindow(QWidget):
             self.chat_window.bubble.setText(bye_msg)
             self.chat_window.reposition_to_sprite()
             
-            speak_japanese_async(bye_msg, mood="caring")
+            speak_japanese_async("また会いましょうね、パパ！", mood="caring")
             QTimer.singleShot(2500, QApplication.instance().quit)
             return
 
@@ -280,7 +280,7 @@ class YuiSpriteWindow(QWidget):
         self.chat_worker.reply_ready.connect(self.on_reply_received)
         self.chat_worker.start()
 
-    def on_reply_received(self, reply_text: str, mood: str):
+    def on_reply_received(self, reply_text: str, mood: str, japanese_text: str):
         if not self.chat_window.isVisible():
             self.chat_window.show()
 
@@ -290,7 +290,7 @@ class YuiSpriteWindow(QWidget):
         self.chat_window.reposition_to_sprite()
 
         # Phát giọng nói tiếng Nhật theo mood trả về
-        speak_japanese_async(reply_text, mood=mood)
+        speak_japanese_async(japanese_text, mood=mood)
 
     # --- QUẢN LÝ TRIGGER ---
     def init_trigger_timer(self):
@@ -336,14 +336,14 @@ class YuiSpriteWindow(QWidget):
         self.trigger_worker.reply_ready.connect(self.on_trigger_replied)
         self.trigger_worker.start()
 
-    def on_trigger_replied(self, reply_text: str, mood: str):
+    def on_trigger_replied(self, reply_text: str, mood: str, japanese_text: str):
         if reply_text:
             if not self.chat_window.isVisible():
                 self.chat_window.show()
 
             self.chat_window.bubble.setText(reply_text)
             self.chat_window.reposition_to_sprite()
-            speak_japanese_async(reply_text, mood=mood)
+            speak_japanese_async(japanese_text, mood=mood)
 
 
 if __name__ == "__main__":
