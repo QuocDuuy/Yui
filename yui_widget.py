@@ -2,7 +2,7 @@ import sys
 import logging
 import threading
 import requests
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from PyQt6.QtWidgets import (
     QApplication, QWidget, QLabel, QLineEdit,
@@ -15,7 +15,7 @@ logging.basicConfig(level=logging.WARNING)
 
 # Giữ lại module TTS cục bộ trên PC chính để phát âm thanh qua loa máy tính làm việc
 from backend.voice.tts import speak_japanese_async
-from backend import config, memory
+from backend import config, memory, scheduler
 from backend.chat_services import handle_chat, TRIGGER_PREFIX
 from backend.router import AIRouter
 
@@ -183,11 +183,6 @@ class YuiSpriteWindow(QWidget):
         self.trigger_worker = None
         self.initial_text = initial_text
 
-        # Trạng thái Trigger
-        self.triggered_scheduled_today = set()
-        self.current_date = datetime.now().date()
-        self.last_interaction_time = datetime.now()
-
         self.init_ui()
         self.chat_window = ChatBubbleWindow(self)
         self.chat_window.message_sent.connect(self.handle_user_message)
@@ -259,7 +254,6 @@ class YuiSpriteWindow(QWidget):
     # --- LUỒNG CHAT TƯƠNG TÁC ---
     def handle_user_message(self, text: str):
         self.chat_window.input_field.clear()
-        self.last_interaction_time = datetime.now()
 
         if is_exit_command(text):
             self.chat_window.input_field.setEnabled(False)
@@ -296,39 +290,12 @@ class YuiSpriteWindow(QWidget):
     def init_trigger_timer(self):
         self.trigger_timer = QTimer(self)
         self.trigger_timer.timeout.connect(self.check_triggers)
-        self.trigger_timer.start(30000)
+        self.trigger_timer.start(scheduler.CHECK_INTERVAL_SEC * 1000)
 
     def check_triggers(self):
-            now = datetime.now()
-            is_weekend = now.weekday() in (5, 6)
-
-            if now.date() != self.current_date:
-                self.triggered_scheduled_today.clear()
-                self.current_date = now.date()
-
-            if is_weekend:
-                afternoon_desc = "Bây giờ là 5h chiều cuối tuần, hãy hỏi thăm xem Papa đã có một ngày nghỉ ngơi hoặc đi chơi thế nào rồi."
-            else:
-                afternoon_desc = "Bây giờ là 5h chiều tan sở, hãy chúc mừng Papa đã kết thúc một ngày làm việc vất vả và nhắc Papa thả lỏng thư giãn."
-
-            scheduled_events = [
-                {"hour": 8, "minute": 0, "name": "morning_8h", "desc": "Bây giờ là 8h sáng, hãy chủ động chào buổi sáng và chúc Papa một ngày tràn đầy năng lượng."},
-                {"hour": 17, "minute": 0, "name": "work_end_17h", "desc": afternoon_desc},
-                {"hour": 20, "minute": 0, "name": "dinner_20h", "desc": "Bây giờ là 8h tối, hãy nhắc Papa ăn tối đàng hoàng và đừng mải làm việc mà bỏ bữa đấy nhé."},
-                {"hour": 23, "minute": 0, "name": "bedtime_23h", "desc": "Bây giờ là 11h đêm, hãy nhắc Papa thư giãn giải trí một chút rồi đi ngủ sớm để giữ gìn sức khỏe."}
-            ]
-            for ev in scheduled_events:
-                if now.hour == ev["hour"] and now.minute == ev["minute"]:
-                    if ev["name"] not in self.triggered_scheduled_today:
-                        self.triggered_scheduled_today.add(ev["name"])
-                        self.execute_trigger(ev["desc"])
-                        return
-
-            # Nhàn rỗi sau 4 tiếng (khung giờ hoạt động 8h - 23h)
-            if 8 <= now.hour < 23:
-                if now - self.last_interaction_time >= timedelta(hours=4):
-                    self.last_interaction_time = now
-                    self.execute_trigger("Đã khá lâu Papa không nhắn tin trò chuyện, hãy chủ động hỏi thăm Papa xem có đang bận hay mệt mỏi không.")
+        trigger = scheduler.get_due_trigger()
+        if trigger:
+            self.execute_trigger(trigger["desc"])
 
     def execute_trigger(self, context_desc: str):
         prompt = f"{TRIGGER_PREFIX}: {context_desc}"
