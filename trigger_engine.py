@@ -23,7 +23,7 @@ from win11toast import toast
 
 from backend.voice.tts import speak_japanese_async
 from backend.router import AIRouter
-from backend import memory
+from backend import memory, scheduler
 
 ai_router = AIRouter()
 
@@ -31,20 +31,6 @@ ai_router = AIRouter()
 ROOT_DIR = Path(__file__).resolve().parent
 WIDGET_PATH = ROOT_DIR / "yui_widget.py"
 
-# --- CẤU HÌNH SỰ KIỆN THEO GIỜ CỐ ĐỊNH ---
-SCHEDULED_EVENTS = [
-    {"hour": 8, "minute": 0, "name": "morning_greeting", "desc": "Bây giờ là buổi sáng, hãy chủ động chào Papa và chúc Papa một ngày tốt lành."},
-    {"hour": 14, "minute": 0, "name": "afternoon_checkin", "desc": "Bây giờ là buổi chiều, hãy chủ động hỏi thăm xem công việc của Papa thế nào."},
-    {"hour": 21, "minute": 0, "name": "evening_checkin", "desc": "Bây giờ là buổi tối, hãy nhắc Papa nghỉ ngơi thật tốt nhé."}
-]
-
-# CẤU HÌNH NHÀN RỖI (INACTIVITY TRIGGER)
-INACTIVITY_HOURS = 4         # Sau 4 tiếng không có tin nhắn sẽ kích hoạt (chỉnh nhỏ lại khi test)
-ACTIVE_START_HOUR = 8          # Khung giờ hoạt động: từ 8h sáng...
-ACTIVE_END_HOUR = 21           # ...đến 21h tối
-
-last_inactivity_triggered = None
-triggered_today = set()
 last_reply_text = ""
 
 def open_desktop_widget(args=None):
@@ -97,40 +83,6 @@ def execute_service_event(context_desc: str, title: str = "Yui nhắc Papa nè �
     # Phát giọng nói tiếng Nhật qua loa
     speak_japanese_async(jp_text, mood=cog_data.get("mood", "happy"))
 
-def check_scheduled_triggers(now: datetime):
-    for ev in SCHEDULED_EVENTS:
-        ev_key = f"{ev['name']}_{now.date()}"
-        if now.hour == ev["hour"] and now.minute == ev["minute"]:
-            if ev_key not in triggered_today:
-                triggered_today.add(ev_key)
-                execute_service_event(ev["desc"], title="Yui nhắc nhở Papa nè!")
-                return
-
-
-def check_inactivity_trigger(now: datetime):
-    global last_inactivity_triggered
-
-    if not (ACTIVE_START_HOUR <= now.hour < ACTIVE_END_HOUR):
-        return
-
-    last_time = memory.get_last_interaction_time()
-    if not last_time:
-        return
-
-    if last_inactivity_triggered and last_time <= last_inactivity_triggered:
-        return
-
-    idle_seconds = (now - last_time).total_seconds()
-    target_seconds = INACTIVITY_HOURS * 3600
-
-    if idle_seconds >= target_seconds:
-        last_inactivity_triggered = now
-        execute_service_event(
-            "Đã khá lâu Papa chưa quay lại trò chuyện, hãy chủ động hỏi thăm Papa xem có đang bận hay mệt mỏi không.",
-            title="Yui nhớ Papa quá à...!"
-        )
-
-    
 def run():
     print("=" * 60)
     print("  YUI HEADLESS BACKGROUND SERVICE (CLICK-TO-WIDGET ENABLED)")
@@ -140,17 +92,11 @@ def run():
 
     memory.init_db()
 
-    last_date = datetime.now().date()
     while True:
-        now = datetime.now()
-        if now.date() != last_date:
-            triggered_today.clear()
-            last_date = now.date()
-
-        check_scheduled_triggers(now)
-        check_inactivity_trigger(now)
-        time.sleep(30)
-
+        trigger = scheduler.get_due_trigger()
+        if trigger:
+            execute_service_event(trigger["desc"], title=trigger["title"])
+        time.sleep(scheduler.CHECK_INTERVAL_SEC)
 
 if __name__ == "__main__":
     run()
