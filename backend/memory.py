@@ -3,6 +3,7 @@ Memory - Quản lý Ký ức và Ngữ cảnh Động cho Yui.
 """
 
 import sqlite3
+import re
 from pathlib import Path
 from datetime import datetime
 from typing import List, Optional
@@ -11,7 +12,7 @@ from contextlib import contextmanager
 from .providers.base import ChatMessage
 
 DB_PATH = Path(__file__).resolve().parent.parent / "yui.db"
-IGNORED_WORDS = {"papa", "yui", "đang", "của", "với", "rất", "cho", "khi", "này", "những", "một", "được", "không", "vẫn", "sẽ"}
+IGNORED_WORDS = {"papa", "yui", "đang", "của", "với", "rất", "cho", "khi", "này", "những", "một", "được", "không", "vẫn", "sẽ", "thích"}
 
 @contextmanager
 def _db():
@@ -99,6 +100,9 @@ def get_all_facts() -> List[str]:
         rows = conn.execute("SELECT content FROM user_facts ORDER BY id ASC").fetchall()
     return [r[0] for r in rows]
 
+def _keywords(text: str) -> set:
+    words = re.findall(r'\w+', text.lower())
+    return set(w for w in words if len(w) > 2 and w not in IGNORED_WORDS)
 
 def get_relevant_facts(query_text: Optional[str] = None, max_facts: int = 5) -> List[str]:
     """
@@ -112,14 +116,12 @@ def get_relevant_facts(query_text: Optional[str] = None, max_facts: int = 5) -> 
     if not query_text:
         return all_facts[-max_facts:]
 
-    q_lower = query_text.lower()
+    q_words = _keywords(query_text)
     relevant = []
     others = []
 
     for fact in all_facts:
-        f_lower = fact.lower()
-        words = [w for w in f_lower.split() if len(w) > 2 and w not in IGNORED_WORDS]
-        if any(w in q_lower for w in words):
+        if _keywords(fact) & q_words:
             relevant.append(fact)
         else:
             others.append(fact)
