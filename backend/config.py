@@ -19,6 +19,7 @@ GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 ENABLE_PROVIDERS = [
     p.strip() for p in os.environ.get("ENABLE_PROVIDERS", "gemini").split(",") if p.strip()
 ]
+PROVIDER_TIMEOUTS = float(os.environ.get("PROVIDER_TIMEOUTS", 30))  # seconds
 
 # --- Chế độ chạy của widget ---
 # "local"  : widget gọi thẳng handle_chat trên máy này (không cần server)

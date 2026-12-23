@@ -29,7 +29,10 @@ class GeminiProvider(AIProvider):
     def __init__(self):
         if not config.GEMINI_API_KEY:
             raise ProviderAuthError("Thieu GEMINI_API_KEY trong bien moi truong.")
-        self.client = genai.Client(api_key=config.GEMINI_API_KEY)
+        self.client = genai.Client(
+            api_key=config.GEMINI_API_KEY,
+            http_options=types.HttpOptions(timeout=int(config.PROVIDER_TIMEOUT_SECONDS * 1000)),
+        )
         self.model_name = config.GEMINI_MODEL
 
     def generate(self, system_prompt: str, messages: List[ChatMessage]) -> str:

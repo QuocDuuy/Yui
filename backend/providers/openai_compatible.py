@@ -6,7 +6,7 @@ from typing import List, Optional
 
 import openai
 from openai import OpenAI
-
+from .. import config
 from .base import (
     AIProvider,
     ChatMessage,
@@ -21,7 +21,12 @@ class OpenAICompatibleProvider(AIProvider):
     def __init__(self, api_key: Optional[str], model_name: str, base_url: str):
         if not api_key:
             raise ProviderAuthError(f"Thieu API key cho provider '{self.name}'.")
-        self.client = OpenAI(api_key=api_key, base_url=base_url)
+        # self.client = OpenAI(api_key=api_key, base_url=base_url)
+        self.client = OpenAI(
+            api_key=api_key, 
+            base_url=base_url, 
+            timeout=config.PROVIDER_TIMEOUTS, 
+            max_retries=0)
         self.model_name = model_name
 
     def generate(self, system_prompt: str, messages: List[ChatMessage]) -> str:
