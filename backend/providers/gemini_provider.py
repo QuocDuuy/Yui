@@ -31,7 +31,7 @@ class GeminiProvider(AIProvider):
             raise ProviderAuthError("Thieu GEMINI_API_KEY trong bien moi truong.")
         self.client = genai.Client(
             api_key=config.GEMINI_API_KEY,
-            http_options=types.HttpOptions(timeout=int(config.PROVIDER_TIMEOUT_SECONDS * 1000)),
+            http_options=types.HttpOptions(timeout=int(config.PROVIDER_TIMEOUTS * 1000)),
         )
         self.model_name = config.GEMINI_MODEL
 
