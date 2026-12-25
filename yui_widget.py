@@ -2,7 +2,7 @@ import sys
 import logging
 import threading
 import requests
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from PyQt6.QtWidgets import (
     QApplication, QWidget, QLabel, QLineEdit,
@@ -22,6 +22,7 @@ from backend.router import AIRouter
 # Chế độ chạy lấy từ .env: YUI_MODE=local (mặc định) hoặc server
 YUI_MODE = config.YUI_MODE
 SERVER_URL = config.YUI_SERVER_URL
+QUIET_MINUTES = 2
 
 # --- LOCAL MODE: dùng chung 1 AIRouter + khởi tạo DB đúng 1 lần ---
 _local_router = None
@@ -181,6 +182,7 @@ class YuiSpriteWindow(QWidget):
         self.drag_position = QPoint()
         self.chat_worker = None
         self.trigger_worker = None
+        self.discard_trigger = False  # Khi người dùng gõ, bỏ qua trigger đang chờ
         self.initial_text = initial_text
 
         self.init_ui()
@@ -254,6 +256,7 @@ class YuiSpriteWindow(QWidget):
     # --- LUỒNG CHAT TƯƠNG TÁC ---
     def handle_user_message(self, text: str):
         self.chat_window.input_field.clear()
+        self.discard_trigger = True  # Khi người dùng gõ, bỏ qua trigger đang chờ
 
         if is_exit_command(text):
             self.chat_window.input_field.setEnabled(False)
@@ -292,19 +295,34 @@ class YuiSpriteWindow(QWidget):
         self.trigger_timer.timeout.connect(self.check_triggers)
         self.trigger_timer.start(scheduler.CHECK_INTERVAL_SEC * 1000)
 
+    def is_busy(self) -> bool:
+        """True khi không nên chen trigger vào cuộc trò chuyện."""
+        input_field = self.chat_window.input_field
+        if not input_field.isEnabled():  # đang chờ trả lời hoặc đang thoát
+            return True
+        if self.chat_window.isVisible() and input_field.text().strip():  # đang gõ dở
+            return True
+        if self.trigger_worker and self.trigger_worker.isRunning():
+            return True
+        last_time = memory.get_last_interaction_time()
+        return bool(last_time) and datetime.now() - last_time < timedelta(minutes=QUIET_MINUTES)
+
     def check_triggers(self):
+        if self.is_busy():
+            return
         trigger = scheduler.get_due_trigger()
         if trigger:
             self.execute_trigger(trigger["desc"])
 
     def execute_trigger(self, context_desc: str):
+        self.discard_trigger = False
         prompt = f"{TRIGGER_PREFIX}: {context_desc}"
         self.trigger_worker = ChatWorker(prompt, is_trigger=True)
         self.trigger_worker.reply_ready.connect(self.on_trigger_replied)
         self.trigger_worker.start()
 
     def on_trigger_replied(self, reply_text: str, mood: str, japanese_text: str):
-        if reply_text:
+        if reply_text and not self.discard_trigger:
             if not self.chat_window.isVisible():
                 self.chat_window.show()
 
