@@ -3,6 +3,7 @@ import logging
 import threading
 import requests
 from datetime import datetime, timedelta
+from pathlib import Path
 
 from PyQt6.QtWidgets import (
     QApplication, QWidget, QLabel, QLineEdit,
@@ -23,6 +24,7 @@ from backend.router import AIRouter
 YUI_MODE = config.YUI_MODE
 SERVER_URL = config.YUI_SERVER_URL
 QUIET_MINUTES = 2
+SPRITE_PATH = Path(__file__).resovle().parent / "yui_nobg_profile.png"
 
 # --- LOCAL MODE: dùng chung 1 AIRouter + khởi tạo DB đúng 1 lần ---
 _local_router = None
@@ -219,7 +221,7 @@ class YuiSpriteWindow(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
 
         self.sprite_label = QLabel()
-        pixmap = QPixmap("yui_nobg_profile.png")
+        pixmap = QPixmap(str(SPRITE_PATH))
         scaled_pixmap = pixmap.scaled(
             170, 170,
             Qt.AspectRatioMode.KeepAspectRatio,
