@@ -24,7 +24,7 @@ from backend.router import AIRouter
 YUI_MODE = config.YUI_MODE
 SERVER_URL = config.YUI_SERVER_URL
 QUIET_MINUTES = 2
-SPRITE_PATH = Path(__file__).resovle().parent / "yui_nobg_profile.png"
+SPRITE_PATH = Path(__file__).resolve().parent / "yui_nobg_profile.png"
 
 # --- LOCAL MODE: dùng chung 1 AIRouter + khởi tạo DB đúng 1 lần ---
 _local_router = None
