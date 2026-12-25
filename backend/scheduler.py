@@ -12,6 +12,7 @@ CHECK_INTERVAL_SEC = 30
 INACTIVITY_HOURS = 4
 ACTIVE_START_HOUR = 8
 ACTIVE_END_HOUR = 23
+GRACE_MINUTES = 30
 
 IDLE_TRIGGER = {
     "name": "idle",
@@ -42,7 +43,8 @@ def get_due_trigger(now: Optional[datetime] = None) -> Optional[dict]:
     now = now or datetime.now()
 
     for ev in _scheduled_events(now.weekday() in (5, 6)):
-        if now.hour == ev["hour"] and now.minute == ev["minute"]:
+        due_at = now.replace(hour=ev["hour"], minute=ev["minute"], second=0, microsecond=0)
+        if due_at <= now < due_at + timedelta(minutes=GRACE_MINUTES):
             if memory.claim_trigger(f"{ev['name']}_{now.date()}"):
                 return ev
             return None
