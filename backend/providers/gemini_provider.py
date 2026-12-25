@@ -52,6 +52,7 @@ class GeminiProvider(AIProvider):
                         system_instruction=system_prompt,
                         temperature=0.85,
                         top_p=0.95,
+                        response_mime_type="application/json",
                     ),
                     history=history,
                 )
