@@ -335,6 +335,7 @@ class YuiSpriteWindow(QWidget):
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
+    memory.init_db()  # Khởi tạo DB nếu chưa có
     passed_text = sys.argv[1] if len(sys.argv) > 1 else None
     yui_sprite = YuiSpriteWindow(initial_text=passed_text)
     yui_sprite.show()
