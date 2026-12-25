@@ -28,6 +28,8 @@ MOOD_CONFIG = {
 DEFAULT_CONFIG = {"pitch": "+48Hz", "rate": "+5%"}
 JAPANESE_CHAR_RE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]")
 
+_PLAY_LOCK = threading.Lock()
+
 
 async def _generate_audio_file(text: str, mood: str, output_path: str):
     import edge_tts
@@ -47,17 +49,17 @@ def _play_audio_blocking(file_path: str):
         if not pygame.mixer.get_init():
             pygame.mixer.init()
 
-        # Dừng và giải phóng file cũ nếu đang bận
-        if pygame.mixer.music.get_busy():
-            pygame.mixer.music.stop()
-        pygame.mixer.music.unload()
+        # Ngắt câu đang phát để câu mới được nói ngay
+        pygame.mixer.music.stop()
 
-        pygame.mixer.music.load(file_path)
-        pygame.mixer.music.play()
-        while pygame.mixer.music.get_busy():
-            pygame.time.wait(100)  # Chờ 100ms trước khi kiểm tra lại trạng thái phát
+        # Mỗi lúc chỉ 1 thread được dùng mixer
+        with _PLAY_LOCK:
+            pygame.mixer.music.load(file_path)
+            pygame.mixer.music.play()
+            while pygame.mixer.music.get_busy():
+                pygame.time.wait(100)  # Chờ 100ms trước khi kiểm tra lại trạng thái phát
 
-        pygame.mixer.music.unload()
+            pygame.mixer.music.unload()
     except Exception as e:
         print(f"[Lỗi Play Audio]: {e}")
 
