@@ -5,13 +5,10 @@ AIRouter - Điều phối thông minh & Phân tích nhận thức JSON cho Yui.
 import json
 import logging
 import re
-from typing import List
 from .providers.base import AIProvider, ProviderRateLimitError
 from . import config
 
 logger = logging.getLogger("ai_router")
-
-# Phân loại độ phức tạp THỰC SỰ
 
 RATE_LIMIT_FALLBACK = {
     "inner_thought": "Hệ thống bị chạm trần hạn mức (429 Rate Limit), Yui cần chợp mắt nghỉ ngơi.",
@@ -104,15 +101,11 @@ class AIRouter:
                 raise ValueError(f"Provider khong ton tai: {name}")
         return self._providers[name]
 
-    def _fallback_chain(self, task_type: str) -> List[str]:
-        # Ưu tiên Gemini -> Groq
-        return list(config.ENABLE_PROVIDERS)
-
-    def generate_reply(self, system_prompt: str, messages: list, mode: str = "simple") -> dict:
+    def generate_reply(self, system_prompt: str, messages: list) -> dict:
         last_error = None
         hit_rate_limit = False
 
-        for provider_name in self._fallback_chain(mode):
+        for provider_name in config.ENABLE_PROVIDERS:
             try:
                 provider = self._get_provider(provider_name)
                 raw_text = provider.generate(system_prompt=system_prompt, messages=messages)
@@ -145,7 +138,7 @@ class AIRouter:
             }
 
         # Các lỗi không xác định khác (mạng rớt, timeout...)
-        logger.error(f"Tat ca provider deu loi cho mode='{mode}'. Loi cuoi: {last_error}")
+        logger.error(f"Tat ca provider deu loi. Loi cuoi: {last_error}")
         return {
             "reply": "パパ、少し通信が不安定みたいです…\n(Papa, sukoshi tsuushin ga fuantei mitai desu...)\n-> Papa ơi, kết nối mạng có vẻ hơi chập chờn một chút ạ...",
             "is_fallback": True,

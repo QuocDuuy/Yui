@@ -11,8 +11,6 @@ from backend.providers.groq_provider import GroqProvider
 SYSTEM_PROMPT = "Ban la mot tro ly AI. Tra loi ngan gon bang tieng Nhat, sau do ghi nghia tieng Viet."
 TEST_MESSAGE = [ChatMessage(role="user", content="Xin chao")]
 
-# DeepSeek dang tat (config.py da comment). Muon bat lai: mo comment trong config.py,
-# them DeepSeekProvider vao day va vao AIRouter._get_provider.
 AVAILABLE_PROVIDERS = {
     "gemini": GeminiProvider,
     "groq": GroqProvider,

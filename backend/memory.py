@@ -211,28 +211,3 @@ def update_emotional_state(new_mood: str, reason: str):
             WHERE id = 1
         """, (final_mood, inertia, reason, datetime.now().isoformat()))
     return final_mood
-
-def get_last_session_context() -> str | None:
-    """
-    Lay tin nhan cuoi cung cua phien truoc (neu da cach hien tai tren 6 tieng)
-    de tao su lien ket mach hoi thoai tu nhien khi bat dau ngay moi.
-    """
-    with _db() as conn:
-        # Lay tin nhan gan nhat cua user
-        row = conn.execute(
-            "SELECT timestamp, content FROM conversation_log WHERE role = 'user' ORDER BY id DESC LIMIT 1"
-        ).fetchone()
-
-    if not row or not row[0]:
-        return None
-
-    try:
-        last_time = datetime.fromisoformat(row[0])
-        now = datetime.now()
-        # Neu cuoc tro chuyen cu cach hien tai it nhat 6 tieng (vi du: tu toi hom truoc toi sang nay)
-        if (now - last_time).total_seconds() >= 6 * 3600:
-            return row[1].strip()
-    except Exception:
-        return None
-
-    return None
